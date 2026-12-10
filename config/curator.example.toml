@@ -1,0 +1,21 @@
+schema_version = 1
+roles = ["producer", "assessor", "reviewer"]
+
+[routes]
+evidence = "synthetic.evidence"
+model = "synthetic.model"
+review = "synthetic.review"
+
+[ports]
+evidence = "synthetic"
+queue = "postgres"
+review = "injected"
+writer = "disabled"
+
+[retention]
+assessment_days = 30
+
+[coverage]
+sweep_interval_minutes = 15
+maximum_age_days = 7
+oldest_share_percent = 20

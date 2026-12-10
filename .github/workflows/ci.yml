@@ -1,0 +1,46 @@
+name: backlog-curator
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  required:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          version: "0.13.8"
+          python-version: "3.11"
+          enable-cache: false
+      - name: Check source
+        run: |
+          uv run --with ruff ruff check src tests
+          uv run --with ruff ruff format --check src tests
+          uv run backlog-curator check-release .
+      - name: Build and verify installed wheel
+        run: |
+          uv build
+          check_dir=$(mktemp -d)
+          uv venv "$check_dir/venv"
+          printf '%s\n' "$PWD"/dist/*.whl | uv pip sync --python "$check_dir/venv/bin/python" -
+          "$check_dir/venv/bin/backlog-curator" --version
+          "$check_dir/venv/bin/backlog-curator" assess --config config/curator.example.toml tests/fixtures/task.example.toml
+      - name: Run queue and curator tests
+        shell: bash
+        run: |
+          pg_bin=$(pg_config --bindir)
+          test_dir=$(mktemp -d)
+          "$pg_bin/initdb" -D "$test_dir/data" --auth=trust --no-locale --username=curator
+          trap '"$pg_bin/pg_ctl" -D "$test_dir/data" -w -m fast stop' EXIT
+          "$pg_bin/pg_ctl" -D "$test_dir/data" -o "-c listen_addresses='' -k '$test_dir'" -w start
+          export PGHOST="$test_dir" PGUSER=curator PGDATABASE=postgres CURATOR_TEST_POSTGRES=1
+          uv run --extra postgres pytest tests/test_curator_contract.py tests/test_postgres_queue.py

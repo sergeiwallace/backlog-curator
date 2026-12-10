@@ -1,0 +1,48 @@
+[subject]
+domain = "sample-domain"
+store = "sample-store"
+key = "sample-task"
+origin = "owner_requested"
+
+[revisions]
+task = "task-1"
+graph = "graph-1"
+ask = "ask-1"
+target = "target-1"
+evidence = "evidence-1"
+
+[contract]
+policy = "policy-1"
+rubric = "rubric-1"
+verdict_schema = 1
+
+[evidence.ready]
+prerequisites_satisfied = false
+unclaimed = true
+criteria_present = true
+reason = "The sample prerequisite is open."
+sources = ["sample-graph"]
+
+[evidence.still_relevant]
+target_supported = true
+need_current = true
+reason = "The sample catalog still needs this feature."
+sources = ["sample-catalog"]
+
+[evidence.superseded]
+successor_exists = false
+reason = "The sample catalog lists no replacement."
+sources = ["sample-catalog"]
+
+[evidence.already_done]
+landed = false
+reason = "The sample release omits the feature."
+sources = ["sample-release"]
+
+[evidence.worth_doing]
+reason = "The sample impact estimate is missing."
+sources = []
+
+[recommendation]
+action = "archive"
+effect = "Set the sample task to archived."
